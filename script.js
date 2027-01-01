@@ -9,43 +9,86 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year:
 const daysTo = d => Math.round((Date.parse(d) - Date.parse(today)) / 864e5);
 const link = (u, t, c) => `<a class="btn small ${c}" href="${u}" target="_blank" rel="noopener">${t}</a>`;
 
+const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "";
+const lastBox = (j, left) => `<p class="when${left <= 3 ? " hot" : ""}"><span>Last date</span><b>${j.approx ? "Lagbhag " : ""}${day(j.last)}</b><span>${left === 0 ? "Aaj aakhri din" : left === 1 ? "Kal aakhri din" : left + " din baaki"}</span></p>`;
+function links(j, applyText) {
+  const site = j.site || j.notice;
+  return `<div class="go">${link(site, "Official website", "light")}${j.pdf ? link(j.pdf, j.pdfText || "Official PDF", "light") : `<p class="nopdf">Direct PDF nahi hai, notice website par hai</p>`}${j.apply && j.apply !== site ? link(j.apply, j.applyText || applyText, "") : ""}</div>`;
+}
 function jobCard(j, open) {
-  const left = j.last ? daysTo(j.last) : 0;
-  const when = open
-    ? `<p class="when${left <= 3 ? " hot" : ""}"><span>Last date</span><b>${j.approx ? "Lagbhag " : ""}${day(j.last)}</b><span>${left === 0 ? "Aaj aakhri din" : left === 1 ? "Kal aakhri din" : left + " din baaki"}</span></p>`
+  const when = open ? lastBox(j, daysTo(j.last))
     : `<p class="when"><span>Form kab</span><b>${j.start ? day(j.start) + " se" : j.month}</b>${j.last ? `<span>${day(j.last)} tak</span>` : ""}</p>`;
   return `<article class="job">${when}
     <div class="info"><h3>${j.title}</h3>
-      <p class="org">${j.org}, ${j.place}${j.posts ? ` · <b>${j.posts} post</b>` : ""}${j.fresher ? ` <mark>Fresher bhi</mark>` : ""}</p>
-      <dl><dt>Eligibility</dt><dd>${j.who}</dd><dt>Form fees</dt><dd>${j.fee || "Notice me fees nahi likhi"}</dd>${j.how ? `<dt>Dhyan do</dt><dd>${j.how}</dd>` : ""}</dl>
+      <p class="org">${j.org}, ${j.place}${j.posts ? ` · <b>${j.posts} post</b>` : ""} ${j.level ? `<mark class="${j.level}">${j.level === "fresher" ? "Fresher" : "Experience"}</mark>` : ""}</p>
+      <dl>${row("Salary", j.salary || "Notice me nahi likhi")}${row("In-hand", j.inhand && `Lagbhag ${j.inhand} <small>(andaaza)</small>`)}${row("Eligibility", j.who)}${row("Form fees", j.fee || "Notice me fees nahi likhi")}${row("Dhyan do", j.how)}</dl>
       ${j.approx ? `<p class="note">Notice me "publish hone se 30 din" likha hai, isliye date lagbhag hai. Jaldi bhejo.</p>` : ""}
-    </div>
-    <div class="go">${link(j.notice, "Official notice", "light")}${j.apply ? link(j.apply, j.applyText || (open ? "Apply karo" : "Yahan aayega"), "") : ""}</div>
+    </div>${links(j, open ? "Apply karo" : "Yahan aayega")}
   </article>`;
 }
+// Har mahine khulne wali internship: aaj khuli hai ya agli baar kab
+function monthly([from, to]) {
+  const [y, m, n] = today.split("-").map(Number), pad = x => String(x).padStart(2, "0");
+  const ahead = n > to, mm = ahead ? m % 12 + 1 : m, yy = ahead && m === 12 ? y + 1 : y;
+  return { open: n >= from && n <= to, start: `${yy}-${pad(mm)}-${pad(from)}`, last: `${yy}-${pad(mm)}-${pad(to)}` };
+}
+function internCard(j) {
+  const w = j.monthly && monthly(j.monthly);
+  const when = j.last ? lastBox(j, daysTo(j.last)) : w && w.open ? lastBox(w, daysTo(w.last))
+    : w ? `<p class="when"><span>Agla form</span><b>${day(w.start)}</b>${w.start !== w.last ? `<span>${day(w.last)} tak</span>` : ""}</p>`
+    : `<p class="when"><span>Form kab</span><b>${j.when}</b></p>`;
+  return `<article class="job">${when}
+    <div class="info"><h3>${j.title}</h3>
+      <p class="org">${j.org}, ${j.place} <mark class="${j.paid ? "fresher" : "experience"}">${j.paid ? "Paid" : j.paid === false ? "Unpaid" : "Stipend pata nahi"}</mark></p>
+      <dl>${row("Stipend", j.stipend)}${row("Kitne din", j.time)}${row("Eligibility", j.who)}${row("Dhyan do", j.how)}</dl>
+    </div>${links(j, "Apply karo")}
+  </article>`;
+}
+const TABS = ["open", "soon", "intern"], LEVELS = [["", "Sab"], ["fresher", "Fresher"], ["experience", "Experience"]];
+let level = "";
 function showJobs() {
-  const now = new Date();
+  const now = new Date(), alive = j => !j.last || ist(j.last, "23:59") > now;
   const live = JOBS.filter(j => !j.last || ist(j.last, j.time || "23:59") > now);
   const isOpen = j => j.last && (!j.start || j.start <= today);
-  const open = live.filter(isOpen).sort((a, b) => a.last.localeCompare(b.last));
-  const soon = live.filter(j => !isOpen(j)).sort((a, b) => (a.start || a.sort).localeCompare(b.start || b.sort));
-  $("n-open").textContent = open.length; $("n-soon").textContent = soon.length;
-  $("list-open").innerHTML = open.map(j => jobCard(j, true)).join("") || `<p class="note">Abhi koi vacancy open nahi hai. Coming soon dekho.</p>`;
-  $("soon").innerHTML = soon.map(j => jobCard(j, false)).join("");
+  const allOpen = live.filter(isOpen).sort((a, b) => a.last.localeCompare(b.last));
+  const allSoon = live.filter(j => !isOpen(j)).sort((a, b) => (a.start || a.sort).localeCompare(b.start || b.sort));
+  const pick = list => list.filter(j => !level || j.level === level);
+  const open = pick(allOpen), soon = pick(allSoon);
+  const key = j => j.last || (j.monthly ? monthly(j.monthly).last : "9999");
+  const intern = INTERNSHIPS.filter(alive).sort((a, b) => key(a).localeCompare(key(b)));
+  $("n-open").textContent = allOpen.length; $("n-soon").textContent = allSoon.length; $("n-intern").textContent = intern.length;
+  const none = `<p class="note">Is category me abhi kuch nahi hai. "Sab" dabao.</p>`;
+  $("list-open").innerHTML = open.map(j => jobCard(j, true)).join("") || none;
+  $("soon").innerHTML = soon.map(j => jobCard(j, false)).join("") || none;
+  $("list-intern").innerHTML = intern.map(internCard).join("");
   $("watch").innerHTML = WATCH.map(w => `<li><a href="${w.url}" target="_blank" rel="noopener">${w.title}</a><span>${w.why}</span></li>`).join("");
-  $("checked").textContent = `List ${CHECKED} ko check ki gayi. Form bharne se pehle official notice zaroor padho.`;
+  $("checked").textContent = `List ${CHECKED} ko check ki gayi. In-hand hamara andaaza hai, tax aur bhatte se badal sakta hai. Form bharne se pehle official notice zaroor padho.`;
+  [...$("levels").children].forEach((b, i) => b.setAttribute("aria-pressed", LEVELS[i][0] === level));
 }
+LEVELS.forEach(([v, t]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = t; b.onclick = () => { level = v; showJobs(); };
+  $("levels").append(b);
+});
 function showTab(name) {
-  ["open", "soon"].forEach(t => {
+  TABS.forEach(t => {
     const on = t === name;
     $("tab-" + t).setAttribute("aria-selected", on); $("tab-" + t).tabIndex = on ? 0 : -1; $("list-" + t).hidden = !on;
   });
+  $("levels").hidden = name === "intern";
 }
-["open", "soon"].forEach((t, i, all) => {
+TABS.forEach((t, i) => {
   $("tab-" + t).onclick = () => { showTab(t); if (scrollY > 400) $("vacancies").scrollIntoView(); };
-  $("tab-" + t).onkeydown = e => { if (/Arrow(Left|Right)/.test(e.key)) { const o = all[1 - i]; showTab(o); $("tab-" + o).focus(); } };
+  $("tab-" + t).onkeydown = e => {
+    const step = { ArrowRight: 1, ArrowLeft: 2 }[e.key];
+    if (step) { const o = TABS[(i + step) % 3]; showTab(o); $("tab-" + o).focus(); }
+  };
 });
-showJobs(); showTab(location.hash === "#coming-soon" ? "soon" : "open");
+function fromHash() {
+  const t = { "#coming-soon": "soon", "#internship": "intern", "#vacancies": "open" }[location.hash];
+  if (t) { showTab(t); $("vacancies").scrollIntoView(); }
+}
+showTab("open"); showJobs(); fromHash(); addEventListener("hashchange", fromHash);
 
 // Farak samjho
 function showLaw(i) {

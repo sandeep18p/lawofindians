@@ -81,7 +81,7 @@ footer img{flex:none}
 
 .jobs{padding-top:36px!important}
 .jobs h1{margin-bottom:4px}
-.tabs{position:sticky;top:72px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;padding-block:10px;background:#fff}
+.tabs{position:sticky;top:72px;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:720px;padding-block:10px;background:#fff}
 .tabs button{min-height:54px;padding:8px 12px;border:3px solid var(--ink);border-radius:10px;background:#fff;font-weight:800;line-height:1.2}
 .tabs b{display:inline-block;min-width:1.7em;margin-left:4px;padding:0 .4em;border-radius:99px;background:var(--ink);color:#fff}
 .tabs [aria-selected=true]{background:var(--ink);color:#fff}.tabs [aria-selected=true] b{background:var(--yellow);color:var(--ink)}
@@ -96,14 +96,19 @@ mark{background:var(--yellow);color:var(--ink);font-weight:800;padding:1px 9px;b
 .job dl{grid-template-columns:100px minmax(0,1fr);gap:4px 14px;margin:0;line-height:1.45}
 .job dt{color:#4a443f;font-weight:600}
 .go{display:flex;flex-direction:column;gap:12px}.go .btn{text-align:center;padding-block:11px}
+.level{margin:14px 0 4px}.level[hidden]{display:none}
+mark.experience{background:#e6e0d2}
+.job small{font-size:.95rem;color:#4a443f}
+.nopdf{font-size:1rem;line-height:1.3;color:#4a443f}
 .note{color:#4a443f;font-size:1rem;margin-top:12px}
 .watch{list-style:none;padding:0;margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
 .watch li{padding-block:12px;border-bottom:2px solid #ddd6c4}.watch a{display:block;font-weight:800;text-underline-offset:4px}.watch span{color:#4a443f}
 @media(max-width:860px){
   .job{grid-template-columns:minmax(0,1fr);gap:12px;padding-block:22px}
   .when{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:8px 14px}.when b{font-size:1.3rem}
-  .go{flex-direction:row}.go .btn{flex:1;padding-inline:8px}
+  .go{flex-direction:row;flex-wrap:wrap}.go .btn,.nopdf{flex:1 1 42%;padding-inline:8px}.nopdf{align-self:center}
   .watch{grid-template-columns:minmax(0,1fr)}
-  .tabs button{padding:8px 4px;font-size:1.05rem;white-space:nowrap}.tabs b{margin-left:2px}
+  .tabs{gap:6px}.tabs button{padding:6px 2px;font-size:1rem}.tabs b{display:block;width:max-content;margin:3px auto 0}
+  .level{gap:8px}.level button{flex:1;padding-inline:6px}
 }
 .brand img{border:3px solid var(--ink);border-radius:50%;background:var(--ink)}
